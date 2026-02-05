@@ -18,6 +18,9 @@ set_proxy() {
     # Loop through each network service
     echo "$SERVICES" | while read -r SERVICE; do
         echo "Setting proxy for network service '$SERVICE'..."
+        # Disable auto proxy to avoid conflicts with manual settings
+        networksetup -setautoproxystate "$SERVICE" off
+
         # Set HTTP proxy
         networksetup -setwebproxy "$SERVICE" "$PROXY_IP" "$PROXY_PORT"
 
@@ -32,6 +35,36 @@ set_proxy() {
         echo "Proxy for network service '$SERVICE' has been set to $PROXY_IP:$PROXY_PORT"
     done
     echo "Proxy settings for all network services are complete!"
+}
+
+# Function to set proxy auto-config (PAC)
+set_pac() {
+    PAC_URL=$1
+
+    shift 1
+    BYPASS_DOMAINS=("$@")
+    if [ ${#BYPASS_DOMAINS[@]} -eq 0 ]; then
+        BYPASS_DOMAINS=("")
+    fi
+
+    SERVICES=$(networksetup -listallnetworkservices | grep -v '*')
+
+    echo "$SERVICES" | while read -r SERVICE; do
+        echo "Setting auto proxy URL for network service '$SERVICE'..."
+        # Disable manual proxies
+        networksetup -setwebproxystate "$SERVICE" off
+        networksetup -setsecurewebproxystate "$SERVICE" off
+        networksetup -setsocksfirewallproxystate "$SERVICE" off
+
+        # Enable auto proxy config
+        networksetup -setautoproxyurl "$SERVICE" "$PAC_URL"
+        networksetup -setautoproxystate "$SERVICE" on
+
+        # Optional bypass list (generally handled inside PAC)
+        networksetup -setproxybypassdomains "$SERVICE" "${BYPASS_DOMAINS[@]}"
+        echo "Auto proxy for network service '$SERVICE' has been set to $PAC_URL"
+    done
+    echo "Auto proxy settings for all network services are complete!"
 }
 
 # Function to disable proxy
@@ -51,6 +84,9 @@ clear_proxy() {
         # Disable SOCKS proxy
         networksetup -setsocksfirewallproxystate "$SERVICE" off
 
+        # Disable auto proxy config
+        networksetup -setautoproxystate "$SERVICE" off
+
         echo "Proxy for network service '$SERVICE' has been disabled"
     done
     echo "Proxy for all network services has been disabled!"
@@ -64,11 +100,19 @@ if [ "$1" == "set" ]; then
         exit 1
     fi
     set_proxy "$2" "$3" "${@:4}"
+elif [ "$1" == "pac" ]; then
+    # Check if enough parameters are passed for setting auto proxy
+    if [ "$#" -lt 2 ]; then
+        echo "Usage: $0 pac <PAC URL> [Bypass Domain 1 Bypass Domain 2 ...]"
+        exit 1
+    fi
+    set_pac "$2" "${@:3}"
 elif [ "$1" == "clear" ]; then
     clear_proxy
 else
     echo "Usage:"
     echo "  To set proxy:    $0 set <IP Address> <Port> [Bypass Domain 1 Bypass Domain 2 ...]"
+    echo "  To set PAC:      $0 pac <PAC URL> [Bypass Domain 1 Bypass Domain 2 ...]"
     echo "  To clear proxy: $0 clear"
     exit 1
 fi

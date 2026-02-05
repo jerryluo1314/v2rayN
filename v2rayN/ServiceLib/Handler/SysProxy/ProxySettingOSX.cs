@@ -15,6 +15,12 @@ public static class ProxySettingOSX
         await ExecCmd(args);
     }
 
+    public static async Task SetProxyPac(string pacUrl)
+    {
+        List<string> args = ["pac", pacUrl];
+        await ExecCmd(args);
+    }
+
     public static async Task UnsetProxy()
     {
         List<string> args = ["clear"];

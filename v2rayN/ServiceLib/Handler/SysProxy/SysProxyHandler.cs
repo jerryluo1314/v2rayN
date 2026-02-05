@@ -52,9 +52,12 @@ public static class SysProxyHandler
                 case ESysProxyType.Pac when Utils.IsWindows():
                     await SetWindowsProxyPac(port);
                     break;
+                case ESysProxyType.Pac when Utils.IsMacOS():
+                    await SetOSXProxyPac(port);
+                    break;
             }
 
-            if (type != ESysProxyType.Pac && Utils.IsWindows())
+            if (type != ESysProxyType.Pac && (Utils.IsWindows() || Utils.IsMacOS()))
             {
                 PacManager.Instance.Stop();
             }
@@ -94,5 +97,13 @@ public static class SysProxyHandler
         await PacManager.Instance.StartAsync(port, portPac);
         var strProxy = $"{Global.HttpProtocol}{Global.Loopback}:{portPac}/pac?t={DateTime.Now.Ticks}";
         ProxySettingWindows.SetProxy(strProxy, "", 4);
+    }
+
+    private static async Task SetOSXProxyPac(int port)
+    {
+        var portPac = AppManager.Instance.GetLocalPort(EInboundProtocol.pac);
+        await PacManager.Instance.StartAsync(port, portPac);
+        var pacUrl = $"{Global.HttpProtocol}{Global.Loopback}:{portPac}/pac?t={DateTime.Now.Ticks}";
+        await ProxySettingOSX.SetProxyPac(pacUrl);
     }
 }

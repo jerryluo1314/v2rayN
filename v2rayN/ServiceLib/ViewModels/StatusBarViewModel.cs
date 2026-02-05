@@ -98,7 +98,7 @@ public class StatusBarViewModel : MyReactiveObject
         SelectedRouting = new();
         SelectedServer = new();
         RunningServerToolTipText = "-";
-        BlSystemProxyPacVisible = Utils.IsWindows();
+        BlSystemProxyPacVisible = Utils.IsWindows() || Utils.IsMacOS();
         BlIsNonWindows = Utils.IsNonWindows();
 
         if (_config.TunModeItem.EnableTun && AllowEnableTun())

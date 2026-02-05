@@ -36,7 +36,7 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
 
         //spEnableTun.IsVisible = (Utils.IsWindows() || AppHandler.Instance.IsAdministrator);
 
-        if (Utils.IsNonWindows() && cmbSystemProxy.Items.IsReadOnly == false)
+        if (Utils.IsLinux() && cmbSystemProxy.Items.IsReadOnly == false)
         {
             cmbSystemProxy.Items.RemoveAt(cmbSystemProxy.Items.Count - 1);
         }
